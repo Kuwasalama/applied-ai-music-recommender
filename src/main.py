@@ -9,25 +9,60 @@ You will implement the functions in recommender.py:
 - recommend_songs
 """
 
-from recommender import load_songs, recommend_songs
+from src.recommender import load_songs, recommend_songs
+
+
+# Taste profiles: target values the recommender compares each song against.
+# Categorical targets (genre, mood) are matched for equality; numeric targets
+# are compared by closeness (each song feature is on a 0-1 scale, except tempo).
+
+# An upbeat, danceable pop listener.
+UPBEAT_POP = {
+    "genre": "pop",          # preferred genre
+    "mood": "happy",         # preferred mood
+    "energy": 0.80,          # wants high-energy tracks (0-1)
+    "tempo_bpm": 120,        # target tempo in beats per minute
+    "valence": 0.80,         # wants positive/uplifting tracks (0-1)
+    "danceability": 0.80,    # wants danceable tracks (0-1)
+    "acousticness": 0.20,    # prefers produced over acoustic (0-1)
+}
+
+# A mellow, acoustic lofi listener (the contrast case).
+CHILL_LOFI = {
+    "genre": "lofi",
+    "mood": "chill",
+    "energy": 0.35,
+    "tempo_bpm": 75,
+    "valence": 0.60,
+    "danceability": 0.55,
+    "acousticness": 0.85,
+}
+
+
+def print_recommendations(label: str, user_prefs: dict, songs: list) -> None:
+    width = 60
+    print()
+    print("=" * width)
+    print(f" {label} ".center(width))
+    print("=" * width)
+
+    for rank, (song, score, explanation) in enumerate(
+        recommend_songs(user_prefs, songs, k=5), start=1
+    ):
+        print(f"\n{rank}. {song['title']} — {song['artist']}")
+        print(f"   Score: {score:.2f}")
+        print("   Why:")
+        for reason in explanation.split("; "):
+            print(f"     • {reason}")
+    print()
 
 
 def main() -> None:
-    songs = load_songs("data/songs.csv") 
+    songs = load_songs("data/songs.csv")
 
-    # Starter example profile
-    user_prefs = {"genre": "pop", "mood": "happy", "energy": 0.8}
-
-    recommendations = recommend_songs(user_prefs, songs, k=5)
-
-    print("\nTop recommendations:\n")
-    for rec in recommendations:
-        # You decide the structure of each returned item.
-        # A common pattern is: (song, score, explanation)
-        song, score, explanation = rec
-        print(f"{song['title']} - Score: {score:.2f}")
-        print(f"Because: {explanation}")
-        print()
+    # The same recommender, two very different tastes, to show it separating them.
+    print_recommendations("Upbeat pop listener", UPBEAT_POP, songs)
+    print_recommendations("Chill lofi listener", CHILL_LOFI, songs)
 
 
 if __name__ == "__main__":
