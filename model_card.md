@@ -2,60 +2,96 @@
 
 ## 1. Model Name  
 
-Give your model a short, descriptive name.  
-Example: **VibeFinder 1.0**  
+**VibeMatch 1.0**
+
+The name is the whole idea in one word: you tell it your vibe, and it matches songs to
+it. (Feel free to rename it if you think of something cooler.)
 
 ---
 
 ## 2. Intended Use  
 
-Describe what your recommender is designed to do and who it is for. 
+VibeMatch is a small app that takes what a listener says they like and hands back a
+short list of songs that fit. You describe your taste — a favorite genre, a mood, and
+how energetic, happy, danceable, or acoustic you want the music — and it gives you its
+top 5 picks, plus a short "why" for each one.
 
-Prompts:  
-
-- What kind of recommendations does it generate  
-- What assumptions does it make about the user  
-- Is this for real users or classroom exploration  
+- **What it gives you:** a ranked list of 5 songs, each with a plain-English reason it
+  was picked (like "matches your favorite genre" or "energy is close to what you
+  wanted").
+- **What it assumes about you:** that you can put your taste into a few simple numbers
+  and words, and that the words you use (like your genre or mood) match the words the
+  app already knows.
+- **Who it's for:** this is a classroom project, not a real product. It's built to
+  learn *how* a recommender turns data into picks, not to actually run someone's music
+  app. There are no real users and no real listening history behind it.
 
 ---
 
 ## 3. How the Model Works  
 
-Explain your scoring approach in simple language.  
+Think of it like a matching game. Every song in the list is described by a few
+features: its genre, its mood, how much energy it has, its tempo (how fast it is),
+how happy or sad it feels, how easy it is to dance to, and how acoustic (unplugged) it
+sounds. The listener describes themselves using those same features.
 
-Prompts:  
+Then, for every single song, the app asks: *how close is this song to what the listener
+asked for?* It gives out points for closeness:
 
-- What features of each song are used (genre, energy, mood, etc.)  
-- What user preferences are considered  
-- How does the model turn those into a score  
-- What changes did you make from the starter logic  
+- For **genre and mood**, it's all-or-nothing — the song either matches your favorite
+  or it doesn't. A match earns points; a miss earns zero.
+- For the **number features** (energy, tempo, happy/sad, danceable, acoustic), it's
+  about how close the song is. The closer the song is to your target, the more points
+  it gets. Being a little off loses a few points; being way off loses a lot.
+- Some features count for more than others. Matching your **genre** is worth the most,
+  **mood** is next, and each number feature is worth a little less.
 
-Avoid code here. Pretend you are explaining the idea to a friend who does not program.
+The app adds up all those points into one score for each song, sorts every song from
+highest to lowest, and hands you the top 5.
+
+**What I changed from the starter:** I added new songs to the list so hip-hop and drill
+are actually represented (the starter barely had them), and I added hip-hop and drill
+listener profiles so the demo shows off more than just pop and lofi. I also spent time
+testing the app with weird and conflicting inputs to see where it breaks (more on that
+in the Evaluation and Limitations sections).
 
 ---
 
 ## 4. Data  
 
-Describe the dataset the model uses.  
+The app uses a small list of **24 songs**. Each song has 7 features: genre, mood,
+energy, tempo, how happy/sad it feels, how danceable it is, and how acoustic it is.
 
-Prompts:  
-
-- How many songs are in the catalog  
-- What genres or moods are represented  
-- Did you add or remove data  
-- Are there parts of musical taste missing in the dataset  
+- **Genres included:** pop, indie pop, lofi, hip-hop, drill, rock, metal, edm,
+  synthwave, jazz, classical, reggae, country, r&b, folk, and ambient.
+- **Moods included:** happy, chill, intense, relaxed, moody, focused, confident,
+  melancholy, energetic, angry, nostalgic, romantic, and hopeful.
+- **What I added:** I added 6 songs myself — 3 hip-hop and 3 drill — because those
+  genres were barely in the starter list and they're the music I actually listen to.
+  I made up realistic-sounding feature values for them.
+- **What's missing:** a ton. 24 songs is tiny, so most genres only have one or two
+  songs, which isn't enough to really represent them. There's also no info about
+  lyrics, language, the year a song came out, the artist's background, or anything
+  about who actually listens to it. So big parts of what makes people love a song just
+  aren't in the data at all.
 
 ---
 
 ## 5. Strengths  
 
-Where does your system seem to work well  
-
-Prompts:  
-
-- User types for which it gives reasonable results  
-- Any patterns you think your scoring captures correctly  
-- Cases where the recommendations matched your intuition  
+- **It clearly separates different listeners.** When I ran four very different tastes
+  (pop, lofi, hip-hop, drill) through the same app, it gave four genuinely different
+  lists. The chill listener got calm music and the drill listener got fast, dark
+  music — it didn't mix them up.
+- **It even tells apart genres that are close.** Hip-hop and drill are cousins (both
+  have strong beats and sound produced), but the app still kept them separate by
+  noticing drill is faster and darker. That surprised me in a good way.
+- **The picks match my gut.** For every listener, the top songs were ones I'd
+  actually expect that person to like. Nothing felt random or out of place at the top.
+- **It explains itself.** Every recommendation comes with a short reason, so you're
+  not just trusting a mystery number — you can see *why* a song made the list.
+- **It doesn't crash.** Even when I fed it weird stuff (made-up genres, impossible
+  energy values, or nothing at all), it never broke. It still ran and gave an answer.
 
 ---
 
@@ -63,12 +99,57 @@ Prompts:
 
 Where the system struggles or behaves unfairly. 
 
-Prompts:  
+**Bias I noticed — genre lock-in ("filter bubble").** The scoring gives genre the
+heaviest weight (2.0), more than any other single feature. That means a song in the
+user's favorite genre gets a big head start, and a song in a *different* genre has to
+be a near-perfect match on everything else just to compete. In practice the top
+results almost always stay inside the one genre the user already chose. When I tested
+the drill and hip-hop listeners, the entire top 3 was locked to that exact genre even
+though there were sonically similar tracks in neighboring genres (for example a moody
+synthwave track) that a listener might have enjoyed. So the system keeps people inside
+what they already like instead of helping them discover across genres.
 
-- Features it does not consider  
-- Genres or moods that are underrepresented  
-- Cases where the system overfits to one preference  
-- Ways the scoring might unintentionally favor some users  
+This is made worse by the catalog being small and uneven: some genres have several
+songs (hip-hop and lofi have three or four each) while others have only one. A genre
+with more entries can fill more of the top 5 slots, so which genres are
+*over-represented in the data* quietly shapes the recommendations.
+
+This is a small-scale version of a real bias in commercial recommenders. On a platform
+like Spotify the same effect shows up as a **popularity bias** — songs that already get
+a lot of plays (often pop) get recommended more, which pushes them even higher. My
+system has no play-count data so it can't do that directly, but the mechanism is the
+same idea: the scoring rule amplifies whatever is already favored (here, the chosen
+genre) rather than balancing it against variety.
+
+**Other biases and limitations I think the system has:**
+
+- **Exact-match / vocabulary bias.** Genre and mood only count if the user's word
+  matches the dataset's label *exactly*. A user who asks for a "sad" or "relaxed"
+  song gets nothing from the mood feature even though the catalog has "melancholy"
+  and "chill" tracks that mean almost the same thing. This quietly favors users who
+  happen to describe music using the same vocabulary the dataset was labeled with, and
+  penalizes everyone else — without ever telling them their preference was ignored.
+
+- **Silent failure on unknown or out-of-range input.** If a user gives a genre that
+  isn't in the catalog, or an energy value outside 0–1, the system doesn't warn them
+  — it just scores that part as zero and still returns a confident "top 5." The
+  recommendations look just as authoritative whether the input made sense or not.
+
+- **Hand-tuned weights are arbitrary.** The weights (genre 2.0, mood 1.5, each
+  numeric 1.0) were chosen by me, not learned from anyone's real listening. Because
+  there are five numeric features, they can add up to more than the genre weight, so
+  sometimes a wrong-genre song that happens to match all the numbers closely beats a
+  right-genre song. Which feature "wins" a close call is really just an artifact of
+  the numbers I picked.
+
+- **The labels themselves are subjective.** Someone decided that a given song is
+  "intense" or "confident" or belongs to "drill" versus "hip-hop." Those judgments
+  carry cultural assumptions, and the model treats them as hard facts. Any bias in how
+  the songs were labeled gets baked straight into the recommendations.
+
+- **No sense of novelty or discovery.** The system only rewards *similarity* to what
+  the user already said they like. It has no way to occasionally surface something new
+  or surprising, so it reinforces existing taste rather than broadening it.
 
 ---
 
@@ -76,36 +157,110 @@ Prompts:
 
 How you checked whether the recommender behaved as expected. 
 
-Prompts:  
+**Who I tested.** I ran four different listeners through the same recommender:
 
-- Which user profiles you tested  
-- What you looked for in the recommendations  
-- What surprised you  
-- Any simple tests or comparisons you ran  
+- **Pop listener** — likes happy, upbeat, easy-to-dance-to songs.
+- **Lofi listener** — likes slow, calm, quiet songs, good for studying or relaxing.
+- **Hip-hop listener** — likes confident songs with a strong beat you can move to.
+- **Drill listener** — likes fast, dark, hard-hitting songs.
 
-No need for numeric metrics unless you created some.
+**What surprised me.** Two things. First, I didn't change the code at all between the
+four listeners — I only changed what the listener said they liked — and the system
+still gave four totally different song lists. That showed me the "brain" of the app is
+really just matching songs to what you asked for. Second, the top song for every
+listener scored about the same (around 8.4), even though the songs were super
+different. That made me realize the score doesn't mean "this is the best song ever" —
+it means "this is the closest song to *you*." A high score for the pop fan and a high
+score for the drill fan are pointing at completely different music.
+
+**Comparing every pair of listeners** (what changed and why it makes sense):
+
+- **Pop vs Lofi:** The pop list came back fast and happy (lots of energy, bright and
+  cheerful songs). The lofi list came back slow, quiet, and calm, with more acoustic
+  (unplugged-sounding) songs. This makes sense because one person wants to dance and
+  the other wants to chill — total opposites, and the app noticed.
+
+- **Pop vs Hip-hop:** These two were closer. Both got songs that are easy to dance to
+  and sound produced (not acoustic). The difference is the pop songs felt happier and
+  a little faster, while the hip-hop songs felt more confident and cool but not as
+  bright and cheery. So they share a vibe but the mood is different, which is right.
+
+- **Pop vs Drill:** Both got high-energy songs, but the *feeling* was opposite. Pop
+  songs are happy and sunny; drill songs are dark and moody. And the drill songs were
+  the fastest of everyone. So even though both people like energetic music, one wants
+  happy energy and the other wants dark energy — and the app kept them apart.
+
+- **Lofi vs Hip-hop:** Almost total opposites. Lofi got slow, soft, acoustic songs,
+  and hip-hop got faster, punchier songs with a strong beat. Makes sense — one is for
+  relaxing and the other is for hyping you up.
+
+- **Lofi vs Drill:** This was the biggest difference of all. Lofi is the slowest,
+  softest, calmest music, and drill is the fastest, hardest, darkest. If you put their
+  two lists side by side, they don't share a single song. That's exactly what you'd
+  expect from the two most different listeners.
+
+- **Hip-hop vs Drill:** These are like cousins — both got songs with a strong beat
+  that sound produced, not acoustic. The cool part is the app still told them apart:
+  the drill songs were noticeably faster and much darker (sadder, angrier mood), while
+  the hip-hop songs were a bit slower and more confident than dark. So even for two
+  styles that are close, the app picked up on the small differences.
+
+All of this shows the app actually understands what each listener asked for, instead of
+just giving everyone the same popular songs.
 
 ---
 
 ## 8. Future Work  
 
-Ideas for how you would improve the model next.  
+If I kept working on this, here's what I'd try next:
 
-Prompts:  
-
-- Additional features or preferences  
-- Better ways to explain recommendations  
-- Improving diversity among the top results  
-- Handling more complex user tastes  
+- **Warn the user instead of failing quietly.** Right now if you type a genre or mood
+  the app doesn't know, it just ignores it and still gives you an answer. I'd make it
+  say "hey, I don't know that mood" so you know your request didn't fully count.
+- **Understand similar words.** The app treats "sad" and "melancholy" as totally
+  different, even though they basically mean the same thing. I'd teach it that some
+  words are close so it stops ignoring good matches.
+- **Mix in a little variety.** Since the app locks you into your favorite genre, I'd
+  add an option to slip one or two songs from a different-but-similar genre into the
+  list, so you can discover new stuff instead of hearing the same lane every time.
+- **Add more songs and more features.** A bigger, more balanced song list would make
+  every genre fair. And features like the release year or the language could help it
+  understand taste better.
+- **Better explanations.** Instead of just "energy is close to target," I'd have it
+  say something friendlier like "this one's got the same hype level you asked for."
 
 ---
 
 ## 9. Personal Reflection  
 
-A few sentences about your experience.  
+The biggest thing I learned is that a recommender isn't magic — it's really just
+matching. It takes what you say you like, checks how close each song is, and picks the
+closest ones. Once I saw that, music apps felt way less mysterious.
 
-Prompts:  
+The most interesting part was testing it with weird inputs and watching *how* it broke.
+It never crashed, but it would quietly ignore stuff it didn't understand and still act
+super confident, which taught me that "it gave an answer" doesn't mean "it gave a good
+answer." I also noticed how easy it is to accidentally build bias in — just by making
+genre worth the most points, I basically trapped people in the music they already like.
+That changed how I think about my own apps like Spotify: the picks I see aren't the
+"best" songs, they're just the songs some scoring rule decided were closest to me, and
+whoever wrote that rule made choices that shape what I hear every day.
 
-- What you learned about recommender systems  
-- Something unexpected or interesting you discovered  
-- How this changed the way you think about music recommendation apps  
+**How AI tools helped, and how I checked them.** I used an AI assistant to help me add
+new songs, write and run little tests, and put my ideas into clear writing. It sped
+things up a lot, but I didn't just trust whatever it said. I ran the app myself to make
+sure the recommendations actually made sense, and I caught things that were off — for
+example, it first described drill as slower than hip-hop, but when I looked at my own
+data drill was actually the faster one, so I had it fix that. Another time it started
+to talk about a "bass" feature that my songs don't even have, and I told it to take
+that out. So the AI was like a helper that does a lot of the work fast, but I still had
+to be the one checking that everything was true and matched my project.
+
+**What I'd do to extend this project.** Right now you have to describe your taste with
+numbers and exact words, which is kind of clunky. If I took this further, I'd want to
+add something like natural language processing (NLP), so a user could just type a
+normal sentence — like "I want something chill for studying" — and the app would figure
+out the right settings on its own. I'd also want it to learn from lots of users instead
+of just one person's settings, kind of like how Spotify notices that people who like
+one song tend to like another and uses that to make better guesses. That would make it
+feel a lot more like a real music app instead of a school project.

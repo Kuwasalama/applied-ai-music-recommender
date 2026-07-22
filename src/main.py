@@ -38,6 +38,28 @@ CHILL_LOFI = {
     "acousticness": 0.85,
 }
 
+# A confident, hard-hitting hip-hop listener.
+HIP_HOP = {
+    "genre": "hip-hop",
+    "mood": "confident",
+    "energy": 0.78,
+    "tempo_bpm": 95,
+    "valence": 0.55,
+    "danceability": 0.86,
+    "acousticness": 0.12,
+}
+
+# A dark, high-tempo drill listener.
+DRILL = {
+    "genre": "drill",
+    "mood": "moody",
+    "energy": 0.87,
+    "tempo_bpm": 142,
+    "valence": 0.28,
+    "danceability": 0.80,
+    "acousticness": 0.06,
+}
+
 
 def print_recommendations(label: str, user_prefs: dict, songs: list) -> None:
     width = 60
@@ -60,9 +82,11 @@ def print_recommendations(label: str, user_prefs: dict, songs: list) -> None:
 def main() -> None:
     songs = load_songs("data/songs.csv")
 
-    # The same recommender, two very different tastes, to show it separating them.
+    # The same recommender, very different tastes, to show it separating them.
     print_recommendations("Upbeat pop listener", UPBEAT_POP, songs)
     print_recommendations("Chill lofi listener", CHILL_LOFI, songs)
+    print_recommendations("Hip-hop listener", HIP_HOP, songs)
+    print_recommendations("Drill listener", DRILL, songs)
 
 
 if __name__ == "__main__":

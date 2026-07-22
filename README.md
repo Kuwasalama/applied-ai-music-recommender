@@ -11,7 +11,11 @@ Your goal is to:
 - Evaluate what your system gets right and wrong
 - Reflect on how this mirrors real world AI recommenders
 
-Replace this paragraph with your own summary of what your version does.
+My version, **VibeMatch 1.0**, takes a listener's taste (a favorite genre and mood,
+plus how energetic, happy, danceable, and acoustic they want the music) and returns its
+top 5 song picks from a small catalog, with a short plain-English reason for each one.
+I added hip-hop and drill songs and listener profiles, and I spent time testing where
+the system gets things right and where it quietly gets them wrong.
 
 ---
 
@@ -40,17 +44,20 @@ The whole thing in one sentence: **reward closeness, weight the parts, add them 
 
 I deliberately gave **genre the highest weight (2.0)**, higher than any other single feature. That's a design choice, not an accident — it means a song in the user's favorite genre gets a head start that a wrong-genre song has to work hard to overcome. The effect is that recommendations lean strongly toward the listener's favorite genre, which can make the results feel a little narrow: a great song in a *different* genre may get buried even if it's an excellent match on energy, mood, and tempo. In other words, my recommender is biased toward keeping people inside the genre they already like, rather than helping them discover across genres. That's a small-scale version of the same "filter bubble" effect real recommenders are often criticized for.
 
-Explain your design in plain language.
+In plain terms:
 
-Some prompts to answer:
+- **What each song stores:** genre, mood, energy, tempo, how happy/sad it feels
+  (valence), how danceable it is, and how acoustic it sounds.
+- **What the taste profile stores:** the same set of features — a favorite genre and
+  mood, plus target values for energy, tempo, happy/sad, danceability, and acousticness.
+- **How a song gets scored:** genre and mood are all-or-nothing matches worth fixed
+  bonuses; the number features earn points for how *close* the song is to the target
+  (closer = more points). All the points add up into one score.
+- **How songs get chosen:** every song is scored, the list is sorted high-to-low, and
+  the top 5 are returned with a short reason for each.
 
-- What features does each `Song` use in your system
-  - For example: genre, mood, energy, tempo
-- What information does your `UserProfile` store
-- How does your `Recommender` compute a score for each song
-- How do you choose which songs to recommend
-
-You can include a simple diagram or bullet list if helpful.
+For a fuller, friend-who-doesn't-code explanation, see section 3 of the
+[Model Card](model_card.md).
 
 ---
 
@@ -91,8 +98,8 @@ You can add more tests in `tests/test_recommender.py`.
 
 ## Sample Recommendation Output
 
-Running `python -m src.main` scores every song against two contrasting taste
-profiles, showing the same recommender separating two very different listeners:
+Running `python -m src.main` scores every song against four contrasting taste
+profiles, showing the same recommender separating very different listeners:
 
 ```
 ============================================================
@@ -200,6 +207,112 @@ profiles, showing the same recommender separating two very different listeners:
      • danceability is very close to target
      • acousticness is very close to target
      • tempo is very close to target
+
+
+============================================================
+                      Hip-hop listener
+============================================================
+
+1. Concrete Prophets — Blk Static
+   Score: 8.40
+   Why:
+     • matches favorite genre (hip-hop)
+     • matches favorite mood (confident)
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+2. Late Night Bars — MC Vantage
+   Score: 8.36
+   Why:
+     • matches favorite genre (hip-hop)
+     • matches favorite mood (confident)
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+3. Block Anthem — Kilo Grace
+   Score: 6.69
+   Why:
+     • matches favorite genre (hip-hop)
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+4. Rearview Regrets — Solo Vega
+   Score: 6.42
+   Why:
+     • matches favorite genre (hip-hop)
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+5. Night Drive Loop — Neon Echo
+   Score: 4.54
+   Why:
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+
+============================================================
+                       Drill listener
+============================================================
+
+1. Cold Corners — Vex Mob
+   Score: 8.44
+   Why:
+     • matches favorite genre (drill)
+     • matches favorite mood (moody)
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+2. Trench Code — Young Rell
+   Score: 6.92
+   Why:
+     • matches favorite genre (drill)
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+3. No Cap Winter — Dris K
+   Score: 6.86
+   Why:
+     • matches favorite genre (drill)
+     • energy is very close to target
+     • valence is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
+
+4. Night Drive Loop — Neon Echo
+   Score: 5.65
+   Why:
+     • matches favorite mood (moody)
+     • energy is very close to target
+     • danceability is very close to target
+
+5. Storm Runner — Voltline
+   Score: 4.49
+   Why:
+     • energy is very close to target
+     • danceability is very close to target
+     • acousticness is very close to target
+     • tempo is very close to target
 ```
 
 **Screenshot or video** *(optional)*: <!-- Insert a screenshot or demo video link here -->
@@ -208,25 +321,35 @@ profiles, showing the same recommender separating two very different listeners:
 
 ## Experiments You Tried
 
-Use this section to document the experiments you ran. For example:
-
-- What happened when you changed the weight on genre from 2.0 to 0.5
-- What happened when you added tempo or valence to the score
-- How did your system behave for different types of users
+- **Four different listeners.** I ran pop, lofi, hip-hop, and drill profiles through
+  the exact same code (only the taste profile changed) and got four genuinely
+  different lists — see the Sample Recommendation Output above.
+- **Turned off the mood match.** I temporarily commented out the mood scoring to see
+  how much it mattered. The top picks barely moved for pop and hip-hop, but the lofi
+  and drill lists reshuffled in the mid-pack. Takeaway: mood is a low-power
+  tie-breaker, and removing it made results *different*, not more accurate.
+- **Fed it broken input.** I tried made-up genres ("banana"), impossible energy values
+  (5.0 and -3.0), a mood that isn't in the catalog ("sad"), and even empty preferences.
+  It never crashed — but it also never warned me. It quietly scored the bad parts as
+  zero and still returned a confident "top 5," which is a real weakness (more in the
+  Model Card).
 
 ---
 
 ## Limitations and Risks
 
-Summarize some limitations of your recommender.
+- **Tiny catalog.** Only 24 songs, so most genres have just one or two entries — not
+  enough to really represent them.
+- **Genre lock-in.** Because genre is worth the most points, the top picks stay stuck
+  in the genre you already chose (a small "filter bubble").
+- **Exact words only.** It treats "sad" and "melancholy" as unrelated, so it ignores
+  preferences that don't match its exact vocabulary.
+- **Silent failures.** Unknown genres or out-of-range numbers don't cause a warning —
+  it just returns a confident answer anyway.
+- **No lyrics, language, or history.** It only knows the handful of features in the
+  data, so big parts of real musical taste are invisible to it.
 
-Examples:
-
-- It only works on a tiny catalog
-- It does not understand lyrics or language
-- It might over favor one genre or mood
-
-You will go deeper on this in your model card.
+I go deeper on all of these in the [Model Card](model_card.md).
 
 ---
 
@@ -236,10 +359,18 @@ Read and complete `model_card.md`:
 
 [**Model Card**](model_card.md)
 
-Write 1 to 2 paragraphs here about what you learned:
+The biggest thing I learned is that a recommender isn't magic — it's just matching. It
+takes what you say you like, measures how close each song is, and hands back the
+closest ones. Once I understood that, apps like Spotify felt a lot less mysterious: the
+songs I see aren't the "best" songs, they're just the ones some scoring rule decided
+were closest to me.
 
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
+I also saw how easily bias sneaks in. Just by making genre worth the most points, I
+basically trapped each listener in the music they already like, which is the same
+"filter bubble" real apps get criticized for. And testing broken inputs showed me the
+app would quietly ignore things it didn't understand while still acting confident —
+which taught me that "it gave an answer" is not the same as "it gave a good answer."
+That's the part I'll pay attention to whenever I build something like this again.
 
 
 

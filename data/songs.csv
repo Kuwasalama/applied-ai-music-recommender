@@ -17,3 +17,9 @@ id,title,artist,genre,mood,energy,tempo_bpm,valence,danceability,acousticness
 16,Iron Verdict,Ashen Crown,metal,angry,0.97,168,0.28,0.55,0.04
 17,Velvet Hours,Mara Soul,r&b,romantic,0.48,84,0.68,0.72,0.38
 18,Wandering Roads,Hazel Pine,folk,hopeful,0.44,96,0.72,0.50,0.83
+19,Late Night Bars,MC Vantage,hip-hop,confident,0.72,92,0.55,0.83,0.14
+20,Block Anthem,Kilo Grace,hip-hop,energetic,0.85,100,0.68,0.88,0.08
+21,Rearview Regrets,Solo Vega,hip-hop,nostalgic,0.58,88,0.45,0.74,0.22
+22,Cold Corners,Vex Mob,drill,moody,0.83,142,0.30,0.80,0.06
+23,Trench Code,Young Rell,drill,intense,0.88,144,0.26,0.82,0.05
+24,No Cap Winter,Dris K,drill,angry,0.90,140,0.22,0.78,0.07
