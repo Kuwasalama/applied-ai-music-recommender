@@ -1,0 +1,76 @@
+---
+title: VibeMatch — System Architecture & Data Flow
+---
+flowchart TD
+
+    %% ============ 1. INPUT ============
+    subgraph INPUT["1 - Input"]
+        CSV[("Song catalog<br/>data/songs.csv")]
+        PROF["Taste profile<br/>user_prefs in main.py"]
+    end
+
+    %% ============ 2. PROCESSING ============
+    subgraph PROC["2 - Processing"]
+        LOAD["load_songs()<br/>recommender.py"]
+
+        subgraph BASE["Baseline engine - recommender.py"]
+            SCORE["score_song() / recommend_songs()<br/>Retriever: exact match + numeric closeness"]
+        end
+
+        subgraph RAGE["RAG engine - rag_recommender.py"]
+            TXT["song_to_text() / profile_to_text()<br/>describe song and profile in shared words"]
+            EMB["embedding model<br/>sentence-transformers (local)"]
+            CACHE[("embedding cache<br/>data/song_embeddings.npz")]
+            RET["search()<br/>Retriever: cosine similarity"]
+            EXP["_explain()<br/>why the song matched"]
+        end
+    end
+
+    %% ============ 3. OUTPUT ============
+    subgraph OUT["3 - Output"]
+        RANK["Top-5 recommendations<br/>(song, score, explanation)"]
+        PRINT["main.py<br/>orchestrator: runs both engines, prints results"]
+    end
+
+    %% ============ 4. CHECKING THE AI RESULTS ============
+    subgraph CHECK["4 - Checking the AI results"]
+        TEST["Automated testing<br/>tests/test_recommender.py (pytest)"]
+        HUMAN["Human review<br/>model_card.md: bias, limitations, experiments"]
+    end
+
+    %% ---------- DATA FLOW ----------
+    CSV --> LOAD
+    LOAD --> SCORE
+    LOAD --> TXT
+    PROF --> SCORE
+    PROF --> TXT
+
+    TXT --> EMB
+    EMB --> CACHE
+    CACHE --> RET
+    EMB --> RET
+    RET --> EXP
+
+    SCORE --> RANK
+    EXP --> RANK
+    RANK --> PRINT
+    PRINT --> TEST
+    PRINT --> HUMAN
+
+    %% ---------- FEEDBACK LOOP (verification tunes the system) ----------
+    TEST -. failures caught .-> SCORE
+    HUMAN -. tune weights .-> SCORE
+    HUMAN -. tune descriptors .-> TXT
+
+    %% ---------- STYLING ----------
+    classDef input   fill:#e8f0fe,stroke:#3b6db3,color:#12243b;
+    classDef engine  fill:#e9f7ef,stroke:#2e8b57,color:#12331f;
+    classDef data    fill:#fff4e5,stroke:#d08a1d,color:#3b2a10;
+    classDef output  fill:#f3e8fd,stroke:#8a4fbf,color:#2a1440;
+    classDef check   fill:#fde8e8,stroke:#c0392b,color:#3b1414;
+
+    class CSV,PROF input;
+    class LOAD,SCORE,TXT,EMB,RET,EXP engine;
+    class CACHE data;
+    class RANK,PRINT output;
+    class TEST,HUMAN check;

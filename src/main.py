@@ -61,7 +61,7 @@ DRILL = {
 }
 
 
-def print_recommendations(label: str, user_prefs: dict, songs: list) -> None:
+def print_recommendations(label: str, user_prefs: dict, songs: list, recommender=recommend_songs) -> None:
     width = 60
     print()
     print("=" * width)
@@ -69,7 +69,7 @@ def print_recommendations(label: str, user_prefs: dict, songs: list) -> None:
     print("=" * width)
 
     for rank, (song, score, explanation) in enumerate(
-        recommend_songs(user_prefs, songs, k=5), start=1
+        recommender(user_prefs, songs, k=5), start=1
     ):
         print(f"\n{rank}. {song['title']} — {song['artist']}")
         print(f"   Score: {score:.2f}")
@@ -79,14 +79,40 @@ def print_recommendations(label: str, user_prefs: dict, songs: list) -> None:
     print()
 
 
+PROFILES = [
+    ("Upbeat pop listener", UPBEAT_POP),
+    ("Chill lofi listener", CHILL_LOFI),
+    ("Hip-hop listener", HIP_HOP),
+    ("Drill listener", DRILL),
+]
+
+
 def main() -> None:
     songs = load_songs("data/songs.csv")
 
-    # The same recommender, very different tastes, to show it separating them.
-    print_recommendations("Upbeat pop listener", UPBEAT_POP, songs)
-    print_recommendations("Chill lofi listener", CHILL_LOFI, songs)
-    print_recommendations("Hip-hop listener", HIP_HOP, songs)
-    print_recommendations("Drill listener", DRILL, songs)
+    # Engine 1 — baseline: exact-match + numeric closeness (recommender.py).
+    print("\n" + "#" * 60)
+    print("#  BASELINE ENGINE — exact match + numeric closeness".ljust(59) + "#")
+    print("#" * 60)
+    for label, prefs in PROFILES:
+        print_recommendations(label, prefs, songs)
+
+    # Engine 2 — RAG: semantic similarity via embeddings (rag_recommender.py).
+    # Imported here so a missing sentence-transformers install degrades to a
+    # friendly note instead of breaking the baseline above.
+    print("\n" + "#" * 60)
+    print("#  RAG ENGINE — semantic similarity (embeddings)".ljust(59) + "#")
+    print("#" * 60)
+    try:
+        import sentence_transformers  # noqa: F401  fail fast before any header prints
+        from src.rag_recommender import recommend_songs_rag
+    except ImportError:
+        # sentence-transformers isn't installed — degrade to a note, don't crash.
+        print("\n[RAG skipped] Install with:  pip install sentence-transformers numpy\n")
+        return
+
+    for label, prefs in PROFILES:
+        print_recommendations(label, prefs, songs, recommender=recommend_songs_rag)
 
 
 if __name__ == "__main__":

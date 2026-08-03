@@ -4,8 +4,6 @@
 
 **VibeMatch 1.0**
 
-The name is the whole idea in one word: you tell it your vibe, and it matches songs to
-it. (Feel free to rename it if you think of something cooler.)
 
 ---
 
@@ -55,6 +53,22 @@ listener profiles so the demo shows off more than just pop and lofi. I also spen
 testing the app with weird and conflicting inputs to see where it breaks (more on that
 in the Evaluation and Limitations sections).
 
+The biggest change is that I added a second, smarter engine that runs alongside the
+original one: a **RAG (retrieval-augmented) recommender**. The original matches only on
+exact words and closeness in the numbers. The RAG engine instead turns each song *and*
+each taste profile into a short sentence, converts those sentences into **embeddings**
+(lists of numbers that capture *meaning*, not just spelling), and finds the closest
+matches by meaning. That's what lets it connect words like "sad" and "melancholy"
+instead of treating them as unrelated — one of the weaknesses I noticed in the original.
+Both engines run side by side so I can compare their picks directly.
+
+I also built it with **scalability** in mind, since a real version wouldn't stop at 24
+songs. The song embeddings are calculated once and saved to a file, so the app doesn't
+redo that work every time it runs, and the "find the closest songs" step is kept in its
+own separate piece. That means if the catalog ever grew to millions of songs, I could
+swap in a proper high-speed search tool (a vector database) without rewriting the rest
+of the app.
+
 ---
 
 ## 4. Data  
@@ -90,6 +104,12 @@ energy, tempo, how happy/sad it feels, how danceable it is, and how acoustic it 
   actually expect that person to like. Nothing felt random or out of place at the top.
 - **It explains itself.** Every recommendation comes with a short reason, so you're
   not just trusting a mystery number — you can see *why* a song made the list.
+- **The semantic engine understands *meaning*, not just exact words.** The newer RAG
+  engine connects words that mean similar things, so a taste like "sad" can match a
+  "melancholy" song — something the original engine would have missed completely. It can
+  also surface a song from a *different* genre when the overall vibe fits (for example,
+  a moody synthwave track showing up for a drill listener) instead of staying locked to
+  one genre.
 - **It doesn't crash.** Even when I fed it weird stuff (made-up genres, impossible
   energy values, or nothing at all), it never broke. It still ran and gave an answer.
 
@@ -121,6 +141,12 @@ system has no play-count data so it can't do that directly, but the mechanism is
 same idea: the scoring rule amplifies whatever is already favored (here, the chosen
 genre) rather than balancing it against variety.
 
+The newer RAG engine softens this a little. Because it matches on overall *meaning*
+instead of a heavy genre bonus, it will sometimes pull in a fitting song from a
+neighboring genre (like the moody synthwave track that showed up for the drill
+listener). But it still only rewards *similarity* and doesn't deliberately push for
+variety, so the pull toward the music you already like is reduced, not gone.
+
 **Other biases and limitations I think the system has:**
 
 - **Exact-match / vocabulary bias.** Genre and mood only count if the user's word
@@ -129,6 +155,9 @@ genre) rather than balancing it against variety.
   and "chill" tracks that mean almost the same thing. This quietly favors users who
   happen to describe music using the same vocabulary the dataset was labeled with, and
   penalizes everyone else — without ever telling them their preference was ignored.
+  *(The RAG engine mostly fixes this: because it compares meaning, "sad" and
+  "melancholy" land close together. This limitation now applies mainly to the original
+  baseline engine.)*
 
 - **Silent failure on unknown or out-of-range input.** If a user gives a genre that
   isn't in the catalog, or an energy value outside 0–1, the system doesn't warn them
@@ -149,7 +178,22 @@ genre) rather than balancing it against variety.
 
 - **No sense of novelty or discovery.** The system only rewards *similarity* to what
   the user already said they like. It has no way to occasionally surface something new
-  or surprising, so it reinforces existing taste rather than broadening it.
+  or surprising, so it reinforces existing taste rather than broadening it. The RAG
+  engine helps a bit by matching on vibe across genres, but it's still similarity-based
+  at heart — neither engine goes out of its way to surprise you.
+
+**New limitations that came with the RAG engine:**
+
+- **The embedding model is general-purpose, not music-trained.** It understands
+  language in general, so it's inferring musical meaning from the sentences I write
+  about each song rather than truly knowing music. A model trained on real music data
+  would judge similarity better.
+- **Its scores are harder to read than the original's.** The baseline gives a clear
+  point breakdown (genre match + energy closeness + …). The RAG engine gives one
+  similarity number, which is less transparent about exactly *why* two songs are close.
+- **With only 24 songs, the two engines usually agree.** The semantic engine's real
+  advantage — finding non-obvious, cross-genre matches — mostly shows up on harder
+  cases, so on this tiny catalog its edge over the simple baseline is small.
 
 ---
 
@@ -217,9 +261,11 @@ If I kept working on this, here's what I'd try next:
 - **Warn the user instead of failing quietly.** Right now if you type a genre or mood
   the app doesn't know, it just ignores it and still gives you an answer. I'd make it
   say "hey, I don't know that mood" so you know your request didn't fully count.
-- **Understand similar words.** The app treats "sad" and "melancholy" as totally
-  different, even though they basically mean the same thing. I'd teach it that some
-  words are close so it stops ignoring good matches.
+- **Train the semantics on real music.** My RAG engine already connects similar words
+  like "sad" and "melancholy," but it leans on a general-purpose language model. I'd try
+  an embedding model trained on real music data — or let a user type a full sentence
+  like "something chill for studying" — so it understands *musical* meaning, not just
+  language in general.
 - **Mix in a little variety.** Since the app locks you into your favorite genre, I'd
   add an option to slip one or two songs from a different-but-similar genre into the
   list, so you can discover new stuff instead of hearing the same lane every time.
